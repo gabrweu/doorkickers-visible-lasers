@@ -1,4 +1,4 @@
-// Fakes the night/NVG flags around Init and UpdateLaserLight, styles and moves the laser, and places the light
+// Fakes the night/NVG flags around Init and UpdateLaserLight (in 1.13: Human_Client::Update, which inlines it), styles and moves the laser, and places the light
 // (Lights.cpp) on its beam.
 #include <algorithm>
 #include <cmath>
@@ -318,5 +318,7 @@ bool Lasers_Init(const DK2ML_API* api)
 {
     return dk2ml::Hook(api, game::Human_Client_Init, InitPre, InitPost) &&
            dk2ml::Hook(api, game::Human_Client_SetInventory, SetInventoryPre, SetInventoryPost) &&
-           dk2ml::Hook(api, game::Human_Client_UpdateLaserLight, UpdatePre, UpdatePost);
+           (game::Human_Client_UpdateLaserLight
+                ? dk2ml::Hook(api, game::Human_Client_UpdateLaserLight, UpdatePre, UpdatePost)
+                : dk2ml::Hook(api, game::Human_Client_Update, UpdatePre, UpdatePost));
 }

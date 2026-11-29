@@ -21,7 +21,10 @@ struct Matrix3 {
 
 // --- hooked ---
 extern dk2ml::Fn<void(void* human)> Human_Client_Init; // creates the laser, only on night maps
-extern dk2ml::Fn<void(void* human)> Human_Client_UpdateLaserLight; // shows it, only on night maps with NVG on
+extern dk2ml::Fn<void(void* human)> Human_Client_UpdateLaserLight; // shows it, only on night maps with NVG on (1.12)
+// every frame per trooper; in 1.13, UpdateLaserLight is inlined into it, and nothing else in it (or its callees) reads
+// the night/NVG flags or EqpFirearm_Template::hasLaser
+extern dk2ml::Fn<void(void* human, int)> Human_Client_Update;
 extern dk2ml::Fn<void(void* gui, const void* waypoint, int type)> GameGUI_OpenWaypointMenu;
 // picks day/night gear models from the client's night flag; called by Init
 extern dk2ml::Fn<void(void* human, const void* inventory)> Human_Client_SetInventory;
@@ -231,9 +234,11 @@ extern dk2ml::Fn<bool(const char* label, bool* value)> Checkbox;
 extern dk2ml::Fn<bool(const char* label, int dataType, void* value, const void* min, const void* max,
                       const char* format, int flags)>
     SliderScalar;
+extern dk2ml::Fn<bool(const char* label, const ImVec2& size)> Button;
 extern dk2ml::Fn<bool(const char* label, const ImVec2& size, int flags)> ButtonEx;
 extern dk2ml::Fn<void(const char* format, ...)> Text;
 extern dk2ml::Fn<void(const char* format, ...)> TextDisabled;
+extern dk2ml::Fn<void()> Separator;
 extern dk2ml::Fn<void(int flags)> SeparatorEx;
 extern dk2ml::Fn<void(float offsetFromStartX, float spacing)> SameLine;
 extern dk2ml::Fn<bool(const char* label, int* current, bool (*getter)(void* data, int index, const char** text),
@@ -277,6 +282,13 @@ extern dk2ml::Enum ImGuiStyleVar_GrabRounding;
 extern dk2ml::Enum ImGuiButtonFlags_AlignTextBaseLine;
 extern dk2ml::Enum ImGuiTabBarFlags_IsFocused;
 extern dk2ml::Enum ImGuiTabItemFlags_NoPushId;
+
+// Which of Button/ButtonEx and Separator/SeparatorEx exist depends on the game build (the others were inlined).
+inline bool WidgetsResolved()
+{
+    return ((ButtonEx && ImGuiButtonFlags_AlignTextBaseLine.Resolved()) || Button) &&
+           ((SeparatorEx && ImGuiSeparatorFlags_Horizontal.Resolved()) || Separator);
+}
 
 } // namespace imgui
 

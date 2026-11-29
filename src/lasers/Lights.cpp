@@ -1,5 +1,6 @@
 // Tactical lights: a stock "Light Spot" per trooper plus the mod's glow and cone sprites (mod/entities/dk2ml_vlasers.xml),
-// made on first use and placed every frame from the laser beam (Lasers.cpp). Client-side: the AI doesn't see them.
+// made on first use and placed every frame from the laser beam (Lasers.cpp), with a brightness flicker on top.
+// Client-side: the AI doesn't see them.
 #include <algorithm>
 #include <cmath>
 #include <iterator>
@@ -22,6 +23,9 @@ constexpr float kGlowFadeDeg = 20.0f; // past glowAngleDeg
 constexpr float kConeAlpha = 128.0f; // at coneStrength 1
 constexpr float kMinConeM = 0.1f;
 constexpr float kConeOverscan = 1.3f; // the texture's soft edge past the cone width ($overscan, make_fx_texture.ps1)
+// Flicker (at flicker 1), on game time: still while paused, slowed by slow-mo, replayed alike.
+constexpr float kFlickerAmount = 0.05f;
+constexpr double kFlickerHz = 3.0;
 
 // The game can delete local lights itself (TryFreeingUpSomeEntities), so the id is checked against the entity pool.
 struct Piece {
@@ -161,6 +165,22 @@ game::Vector3 Tilted(const game::Vector3& forward)
     return {forward.x * across, std::sin(pitch), forward.z * across};
 }
 
+// About -1..1, smooth, with no repeat in sight. phase in cycles; different phases don't move together.
+float Wobble(double t, double phase)
+{
+    constexpr double kTau = 2.0 * 3.14159265358979;
+    double sum = std::sin(kTau * (t + phase)) + 0.5 * std::sin(kTau * (2.3 * t + 2.17 * phase + 0.31)) +
+                 0.25 * std::sin(kTau * (4.1 * t + 3.41 * phase + 0.73));
+    return static_cast<float>(sum / 1.75);
+}
+
+// Per trooper, from its id, so troopers don't move in step and a replay moves the same.
+double Phase(void* human, double offset)
+{
+    double phase = game::Entity_Common_m_id(human) * 0.6180339887 + offset;
+    return phase - std::floor(phase);
+}
+
 // The spot shines along m_forward; UpdateLightParams needs the three axes square to each other.
 game::Matrix3 Facing(const game::Vector3& forward)
 {
@@ -183,7 +203,7 @@ game::Matrix3 Along(const game::Vector3& direction)
     return game::FromAxes(left, Cross(forward, left), forward);
 }
 
-void WriteParams(void* light, const LightStyle& style, bool shown)
+void WriteParams(void* light, const LightStyle& style, bool shown, float level)
 {
     uint32_t rgb = StyleRgb(style);
     float color[3] = {static_cast<float>(rgb & 0xFF) / 255.0f, static_cast<float>((rgb >> 8) & 0xFF) / 255.0f,
@@ -198,18 +218,18 @@ void WriteParams(void* light, const LightStyle& style, bool shown)
         for (int i = 0; i < kLightColorFloats; ++i) {
             colors[i] = color[i % 3];
         }
-        dk2ml::At<float>(light, base + game::sLightParams_colorMultiplier.Offset()) = style.brightness;
+        dk2ml::At<float>(light, base + game::sLightParams_colorMultiplier.Offset()) = style.brightness * level;
         dk2ml::At<float>(light, base + game::sLightParams_radiusMeters.Offset()) = style.rangeM;
         dk2ml::At<float>(light, base + game::sLightParams_spotAngleDegrees.Offset()) = style.widthDeg / 2.0f;
         dk2ml::At<int>(light, base + game::sLightParams_limitType.Offset()) = limit;
     }
 }
 
-void ShowSpot(void* light, const LightStyle& style, const game::Vector3& from, const game::Vector3& aim)
+void ShowSpot(void* light, const LightStyle& style, const game::Vector3& from, const game::Vector3& aim, float level)
 {
     game::Matrix3 rotation = Facing(aim);
     game::Entity_Common_SetTransform(light, &from, &rotation, game::Entity_Common_m_scale(light));
-    WriteParams(light, style, true);
+    WriteParams(light, style, true, level);
     game::Light_Client_m_isLightDisabled(light) = false;
     game::Light_Client_m_dataChanged(light) = true;
 }
@@ -235,9 +255,9 @@ float GlowSeen(const LightStyle& style, const game::Vector3& from, const game::V
 }
 
 // Billboarded. Fades both alpha and color, whichever the blend uses.
-void ShowGlow(void* glow, const LightStyle& style, const game::Vector3& from, const game::Vector3& aim)
+void ShowGlow(void* glow, const LightStyle& style, const game::Vector3& from, const game::Vector3& aim, float level)
 {
-    float seen = GlowSeen(style, from, aim);
+    float seen = std::min(GlowSeen(style, from, aim) * level, 1.0f);
     if (seen <= 0.0f) {
         HidePart(kGlow, glow);
         return;
@@ -257,7 +277,8 @@ void ShowGlow(void* glow, const LightStyle& style, const game::Vector3& from, co
 
 // The texture's apex is at u = 0, so the sprite's middle sits half its length out. The far end is kConeOverscan times
 // the cone width: the texture's soft edge reaches past it.
-void ShowCone(void* cone, const LightStyle& style, const game::Vector3& from, const game::Vector3& aim, float reachM)
+void ShowCone(void* cone, const LightStyle& style, const game::Vector3& from, const game::Vector3& aim, float reachM,
+              float level)
 {
     float length = std::min(style.coneLengthM, reachM);
     if (length < kMinConeM) {
@@ -272,7 +293,7 @@ void ShowCone(void* cone, const LightStyle& style, const game::Vector3& from, co
     game::Entity_Common_SetTransform(cone, &middle, &rotation, game::Entity_Common_m_scale(cone));
     float width = kConeOverscan * 2.0f * length * std::tan(style.widthDeg / 2.0f * kPi / 180.0f);
     SetSpriteSize(cone, length, width);
-    uint32_t alpha = static_cast<uint32_t>(std::clamp(kConeAlpha * style.coneStrength, 1.0f, 255.0f));
+    uint32_t alpha = static_cast<uint32_t>(std::clamp(kConeAlpha * style.coneStrength * level, 1.0f, 255.0f));
     SetSpriteColor(cone, (alpha << 24) | StyleRgb(style));
 }
 
@@ -299,20 +320,25 @@ void Lights_Show(void* human, const LightStyle& style, const game::Vector3& from
     }
 
     Tracked& tracked = g_lights[human];
+    void* client = *game::g_pGameClient;
+    int nowMs = client ? game::GameCommon_m_gameTime(client) : 0;
+    double t = nowMs / 1000.0;
     game::Vector3 aim = Tilted(forward);
+    float level = 1.0f + style.flicker * kFlickerAmount * Wobble(kFlickerHz * t, Phase(human, 0.61));
+
     if (void* spot = Get(tracked, kSpot, true)) {
-        ShowSpot(spot, style, from, aim);
+        ShowSpot(spot, style, from, aim, level);
     }
     if (void* glow = Get(tracked, kGlow, style.glow)) {
         if (style.glow) {
-            ShowGlow(glow, style, from, aim);
+            ShowGlow(glow, style, from, aim, level);
         } else {
             HidePart(kGlow, glow);
         }
     }
     if (void* cone = Get(tracked, kCone, style.cone)) {
         if (style.cone) {
-            ShowCone(cone, style, from, aim, reachM);
+            ShowCone(cone, style, from, aim, reachM, level);
         } else {
             HidePart(kCone, cone);
         }

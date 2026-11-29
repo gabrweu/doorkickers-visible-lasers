@@ -51,7 +51,8 @@ function Draw-Icon($background, $glyph) {
     return $small
 }
 
-# Uncompressed 24-bit RGB DDS, top-down rows, BGR byte order (masks R=0xFF0000 G=0xFF00 B=0xFF), no mipmaps.
+# Uncompressed 24-bit RGB DDS, bottom-up rows (the game shows the first row at the bottom), BGR byte order (masks
+# R=0xFF0000 G=0xFF00 B=0xFF), no mipmaps.
 function Save-Dds($bitmap, $path) {
     $w = $bitmap.Width; $h = $bitmap.Height
     $ms = New-Object IO.MemoryStream
@@ -68,7 +69,7 @@ function Save-Dds($bitmap, $path) {
     $bw.Write([uint32]0x00FF0000); $bw.Write([uint32]0x0000FF00); $bw.Write([uint32]0x000000FF); $bw.Write([uint32]0)
     $bw.Write([uint32]0x1000)               # caps: texture
     for ($i = 0; $i -lt 4; $i++) { $bw.Write([uint32]0) }
-    for ($y = 0; $y -lt $h; $y++) {
+    for ($y = $h - 1; $y -ge 0; $y--) {
         for ($x = 0; $x -lt $w; $x++) {
             $c = $bitmap.GetPixel($x, $y)
             $bw.Write([byte]$c.B); $bw.Write([byte]$c.G); $bw.Write([byte]$c.R)

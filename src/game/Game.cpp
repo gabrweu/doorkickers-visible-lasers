@@ -6,7 +6,9 @@ const DK2ML_API* api = nullptr;
 
 // hooked
 dk2ml::Fn<void(void*)> Human_Client_Init{"Human_Client::Init"};
-dk2ml::Fn<void(void*)> Human_Client_UpdateLaserLight{"Human_Client::UpdateLaserLight"};
+// 1.13 inlined UpdateLaserLight into Human_Client::Update: Lasers_Init hooks whichever exists
+dk2ml::Fn<void(void*)> Human_Client_UpdateLaserLight{"Human_Client::UpdateLaserLight", dk2ml::Optional};
+dk2ml::Fn<void(void*, int)> Human_Client_Update{"?Update@Human_Client@@UEAAXH@Z", dk2ml::Optional};
 dk2ml::Fn<void(void*, const void*, int)> GameGUI_OpenWaypointMenu{"GameGUI::OpenWaypointMenu", dk2ml::Optional};
 dk2ml::Fn<void(void*, const void*)> Human_Client_SetInventory{"Human_Client::SetInventory"};
 dk2ml::Fn<void*(void*, unsigned)> Human_Client_DeletingDestructor{"??_EHuman_Client@@UEAAPEAXI@Z"};
@@ -123,10 +125,13 @@ dk2ml::Fn<void()> End{"ImGui::End"};
 dk2ml::Fn<bool(const char*, bool*)> Checkbox{"ImGui::Checkbox"};
 dk2ml::Fn<bool(const char*, int, void*, const void*, const void*, const char*, int)> SliderScalar{
     "ImGui::SliderScalar"};
-dk2ml::Fn<bool(const char*, const ImVec2&, int)> ButtonEx{"ImGui::ButtonEx"};
+// 1.12 has only ButtonEx and SeparatorEx, 1.13 only Button and Separator: WidgetsResolved checks one of each pair
+dk2ml::Fn<bool(const char*, const ImVec2&)> Button{"ImGui::Button", dk2ml::Optional};
+dk2ml::Fn<bool(const char*, const ImVec2&, int)> ButtonEx{"ImGui::ButtonEx", dk2ml::Optional};
 dk2ml::Fn<void(const char*, ...)> Text{"ImGui::Text"};
 dk2ml::Fn<void(const char*, ...)> TextDisabled{"ImGui::TextDisabled"};
-dk2ml::Fn<void(int)> SeparatorEx{"ImGui::SeparatorEx"};
+dk2ml::Fn<void()> Separator{"ImGui::Separator", dk2ml::Optional};
+dk2ml::Fn<void(int)> SeparatorEx{"ImGui::SeparatorEx", dk2ml::Optional};
 dk2ml::Fn<void(float, float)> SameLine{"ImGui::SameLine"};
 // the getter overload, the only one left
 dk2ml::Fn<bool(const char*, int*, bool (*)(void*, int, const char**), void*, int, int)> Combo{
@@ -152,7 +157,7 @@ dk2ml::Field<bool> ImGuiIO_WantCaptureKeyboard{"ImGuiIO", "WantCaptureKeyboard"}
 dk2ml::Enum ImGuiDataType_Float{"ImGuiDataType_", "ImGuiDataType_Float"};
 dk2ml::Enum ImGuiWindowFlags_NoCollapse{"ImGuiWindowFlags_", "ImGuiWindowFlags_NoCollapse"};
 dk2ml::Enum ImGuiWindowFlags_AlwaysAutoResize{"ImGuiWindowFlags_", "ImGuiWindowFlags_AlwaysAutoResize"};
-dk2ml::Enum ImGuiSeparatorFlags_Horizontal{"ImGuiSeparatorFlags_", "ImGuiSeparatorFlags_Horizontal"};
+dk2ml::Enum ImGuiSeparatorFlags_Horizontal{"ImGuiSeparatorFlags_", "ImGuiSeparatorFlags_Horizontal", dk2ml::Optional};
 dk2ml::Enum ImGuiColorEditFlags_NoAlpha{"ImGuiColorEditFlags_", "ImGuiColorEditFlags_NoAlpha"};
 dk2ml::Enum ImGuiStyleVar_WindowPadding{"ImGuiStyleVar_", "ImGuiStyleVar_WindowPadding"};
 dk2ml::Enum ImGuiStyleVar_WindowRounding{"ImGuiStyleVar_", "ImGuiStyleVar_WindowRounding"};
@@ -161,7 +166,8 @@ dk2ml::Enum ImGuiStyleVar_FrameRounding{"ImGuiStyleVar_", "ImGuiStyleVar_FrameRo
 dk2ml::Enum ImGuiStyleVar_ItemSpacing{"ImGuiStyleVar_", "ImGuiStyleVar_ItemSpacing"};
 dk2ml::Enum ImGuiStyleVar_ItemInnerSpacing{"ImGuiStyleVar_", "ImGuiStyleVar_ItemInnerSpacing"};
 dk2ml::Enum ImGuiStyleVar_GrabRounding{"ImGuiStyleVar_", "ImGuiStyleVar_GrabRounding"};
-dk2ml::Enum ImGuiButtonFlags_AlignTextBaseLine{"ImGuiButtonFlagsPrivate_", "ImGuiButtonFlags_AlignTextBaseLine"};
+dk2ml::Enum ImGuiButtonFlags_AlignTextBaseLine{"ImGuiButtonFlagsPrivate_", "ImGuiButtonFlags_AlignTextBaseLine",
+                                               dk2ml::Optional};
 dk2ml::Enum ImGuiTabBarFlags_IsFocused{"ImGuiTabBarFlagsPrivate_", "ImGuiTabBarFlags_IsFocused"};
 dk2ml::Enum ImGuiTabItemFlags_NoPushId{"ImGuiTabItemFlags_", "ImGuiTabItemFlags_NoPushId"};
 

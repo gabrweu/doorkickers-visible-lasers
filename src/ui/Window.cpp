@@ -60,6 +60,9 @@ std::string KeyName(int vk)
 
 bool Button(const char* label)
 {
+    if (imgui::Button) {
+        return imgui::Button(label, imgui::ImVec2{0, 0});
+    }
     return imgui::ButtonEx(label, imgui::ImVec2{0, 0}, 0);
 }
 
@@ -67,8 +70,10 @@ bool Button(const char* label)
 bool SmallButton(const char* label)
 {
     imgui::PushStyleVarVec2(static_cast<int>(imgui::ImGuiStyleVar_FramePadding.Get()), {8.0f, 0.0f});
-    bool pressed =
-        imgui::ButtonEx(label, imgui::ImVec2{0, 0}, static_cast<int>(imgui::ImGuiButtonFlags_AlignTextBaseLine.Get()));
+    // 1.13 has no ButtonEx: a plain Button, without the text-baseline alignment
+    bool pressed = imgui::ButtonEx ? imgui::ButtonEx(label, imgui::ImVec2{0, 0},
+                                                     static_cast<int>(imgui::ImGuiButtonFlags_AlignTextBaseLine.Get()))
+                                   : imgui::Button(label, imgui::ImVec2{0, 0});
     imgui::PopStyleVar(1);
     return pressed;
 }
@@ -84,6 +89,10 @@ bool Slider(const char* label, float* value, Range range, const char* format)
 
 void Separator()
 {
+    if (imgui::Separator) {
+        imgui::Separator();
+        return;
+    }
     imgui::SeparatorEx(static_cast<int>(imgui::ImGuiSeparatorFlags_Horizontal.Get()));
 }
 
@@ -274,6 +283,8 @@ bool DrawLightStyle(const char* title, const char* id, Kind kind, LightStyle& st
     changed |= Slider(label, &style.rangeM, kLightRange, "%.1f m");
     sprintf_s(label, "Beam width##%s", id);
     changed |= Slider(label, &style.widthDeg, kWidthRange, "%.0f deg");
+    sprintf_s(label, "Flicker##%s", id);
+    changed |= Slider(label, &style.flicker, kFlickerRange, "%.1fx");
 
     imgui::Spacing();
     sprintf_s(label, "Lens glow##%s", id);
