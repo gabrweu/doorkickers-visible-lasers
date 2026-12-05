@@ -29,7 +29,7 @@ extern "C" {
 #define DK2ML_INLINE static __inline
 #endif
 
-#define DK2ML_API_VERSION 3
+#define DK2ML_API_VERSION 4
 
 typedef enum DK2ML_Status {
     DK2ML_OK = 0,
@@ -293,10 +293,59 @@ typedef struct DK2ML_ReplayData {
 
 #define DK2ML_REPLAY_MAX_DATA (1u << 20) /* bytes per key */
 
-/* Threading: AddOption, Subscribe, SubscribeGuiEvent, PublishInterface, AddMenuButton and AddReplayData only during
- * DK2ML_PluginInit. Create hooks there too; CreateSafeHook also works later, from any thread. EnableHook/DisableHook,
- * Log, the PDB lookups (ResolveSymbol, GetFieldOffset, GetTypeSize, GetEnumValue), GetInterface and AddTask: any
- * thread, any time. GUI kit, ReplayWrite and IsReplaying: main thread only. */
+/* --- trooper-wheel buttons (API 4) ---
+ * AddWheelButton puts a per-trooper button on the wheel that opens when the player right-clicks a trooper or one of
+ * its waypoints (#waypoint_menu), next to the portrait, where every plugin's buttons share 3 slots. With more than 3
+ * shown for a trooper, the 4th slot (bottom right) holds a "..." button that opens a panel with the rest. Order: the
+ * player's picks on the Modloader screen, then load order, then call order; a button hidden for this trooper takes no
+ * slot. The loader makes, places and updates the items, so the plugin ships no GUI XML for it.
+ *
+ * A button has 1 to DK2ML_WHEEL_MAX_STATES looks (e.g. off, on, "this gun has none"); getState picks one per trooper,
+ * or hides the button. getState runs when the wheel opens and every frame while it's open (the game is paused then),
+ * so a change made elsewhere, e.g. by a hotkey, shows at once. onClick runs for a clickable look; the wheel stays open.
+ * Both run on the main thread, crash-contained; a switched-off plugin's buttons disappear and the rest close up.
+ * Without the game's wheel names in this build, it's logged once and no button shows.
+ *
+ * AddWheelButton returns DK2ML_ERROR (logged) for structSize < this sizeof(DK2ML_WheelButton), a key that isn't 1-63
+ * printable ASCII (no spaces) or is taken, no name, 0 or too many states, a state with neither icon nor label, or a
+ * NULL getState or onClick. On an API 3 loader the field is missing: check
+ * api->structSize > offsetof(DK2ML_API, AddWheelButton), or declare DK2ML_PLUGIN_MANIFEST(4, ...). */
+#define DK2ML_WHEEL_MAX_STATES 8
+
+typedef struct DK2ML_WheelState {
+    /* texture path as in GUI XML, from the mod's folder like its other files, e.g. "data/textures/hud/x_on.dds"; drawn
+     * 64x64, like the game's own wheel toggles. NULL: label instead. Copied. */
+    const char* icon;
+    const char* iconHover; /* optional (NULL: icon); copied */
+    const char* label; /* without an icon: a short text, e.g. "LR"; copied, up to 512 bytes */
+    const char* tooltip; /* optional; copied, up to 512 bytes */
+    int clickable; /* 0: drawn as is, no hover or click (e.g. "this trooper's gun has no laser") */
+} DK2ML_WheelState;
+
+typedef struct DK2ML_WheelButton {
+    uint32_t structSize; /* sizeof(DK2ML_WheelButton); bigger is accepted, extra fields ignored */
+    /* unique, e.g. "author.mod.toggle"; copied. Keep it: the player's slot pick is saved under it. */
+    const char* key;
+    const char* name; /* player-facing, in the Modloader screen's slot picker; copied */
+    const DK2ML_WheelState* states; /* copied */
+    uint32_t stateCount; /* 1..DK2ML_WHEEL_MAX_STATES */
+    /* The look (index into states) for this trooper (entity id: the waypoint's sActionWP::ownerId), or -1: not shown
+     * for them. Keep it cheap. trooperId is 0 for no trooper. */
+    int (*getState)(uint32_t trooperId, void* user);
+    /* A clickable look was clicked. getState runs again right after. */
+    void (*onClick)(uint32_t trooperId, void* user);
+    void* user;
+} DK2ML_WheelButton;
+
+/* Threading: AddOption, Subscribe, SubscribeGuiEvent, PublishInterface, AddMenuButton, AddReplayData and AddWheelButton
+ * only during DK2ML_PluginInit. Create hooks there too; CreateSafeHook also works later, from any thread.
+ * EnableHook/DisableHook, Log, the PDB lookups (ResolveSymbol, GetFieldOffset, GetTypeSize, GetEnumValue), GetInterface
+ * and AddTask: any thread, any time. GUI kit, ReplayWrite and IsReplaying: main thread only.
+ *
+ * Callers: the loader tells plugins apart by where a call comes from: the plugin DLL's code, or a callback the loader
+ * called (init, hooks, events, tasks, GUI and option callbacks), tail calls included. Anything else, e.g. another DLL
+ * on its own thread, is refused (logged) where the caller matters: hooks, registrations, tasks, GUI callbacks, input
+ * capture and GetConfigDir. */
 typedef struct DK2ML_API {
     uint32_t apiVersion; /* the loader's DK2ML_API_VERSION */
     uint32_t structSize; /* sizeof(DK2ML_API) of the loader */
@@ -431,6 +480,11 @@ typedef struct DK2ML_API {
     /* Non-zero while the GameClient plays a replay (GameClient::CGAMEFLAG_REPLAYING); 0 without a GameClient or if this
      * build lacks the names. */
     int (*IsReplaying)(void);
+
+    /* --- API 4 --- */
+
+    /* Adds a button to the trooper wheel (see "trooper-wheel buttons"). Init only; later: DK2ML_ERROR. */
+    DK2ML_Status (*AddWheelButton)(const DK2ML_WheelButton* button);
 } DK2ML_API;
 
 typedef struct DK2ML_PluginInfo {

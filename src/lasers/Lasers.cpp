@@ -316,8 +316,10 @@ void UpdatePost(DK2ML_Regs* regs, void*)
 
 bool Lasers_Init(const DK2ML_API* api)
 {
+    void* setInventory = game::Human_Client_SetInventory ? game::Human_Client_SetInventory.Address()
+                                                         : api->ResolveSymbol("Human_Client::SetInventory");
     return dk2ml::Hook(api, game::Human_Client_Init, InitPre, InitPost) &&
-           dk2ml::Hook(api, game::Human_Client_SetInventory, SetInventoryPre, SetInventoryPost) &&
+           dk2ml::Hook(api, setInventory, SetInventoryPre, SetInventoryPost) &&
            (game::Human_Client_UpdateLaserLight
                 ? dk2ml::Hook(api, game::Human_Client_UpdateLaserLight, UpdatePre, UpdatePost)
                 : dk2ml::Hook(api, game::Human_Client_Update, UpdatePre, UpdatePost));

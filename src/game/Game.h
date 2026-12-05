@@ -1,5 +1,5 @@
-// Game names, resolved from the PDB by dk2ml::ResolveAll. Optional: GameGUI_OpenWaypointMenu, ActionWP_Client_m_action,
-// sActionWP_ownerId, EVENT_CLICK (right-click buttons).
+// Game names, resolved from the PDB by dk2ml::ResolveAll. The right-click buttons need none: the Modloader's
+// AddWheelButton finds the wheel and the trooper.
 #pragma once
 
 #include <cstdint>
@@ -25,7 +25,6 @@ extern dk2ml::Fn<void(void* human)> Human_Client_UpdateLaserLight; // shows it, 
 // every frame per trooper; in 1.13, UpdateLaserLight is inlined into it, and nothing else in it (or its callees) reads
 // the night/NVG flags or EqpFirearm_Template::hasLaser
 extern dk2ml::Fn<void(void* human, int)> Human_Client_Update;
-extern dk2ml::Fn<void(void* gui, const void* waypoint, int type)> GameGUI_OpenWaypointMenu;
 // picks day/night gear models from the client's night flag; called by Init
 extern dk2ml::Fn<void(void* human, const void* inventory)> Human_Client_SetInventory;
 // every Human_Client's delete (vtable slot 0; ~Human_Client is inlined into it)
@@ -100,8 +99,6 @@ extern dk2ml::Field<float> Entity_Common_m_scale;
 extern dk2ml::Field<uint32_t> Entity_Common_m_flags; // EF_DELETE_ME: GameClient::UpdateEntitites deletes it
 extern dk2ml::Field<uint8_t> GameCommon_m_entityPool; // Entity_Common*[kEntityPoolSize], by id
 constexpr uint32_t kEntityPoolSize = 12000;
-extern dk2ml::Field<uint8_t> ActionWP_Client_m_action; // sActionWP
-extern dk2ml::Field<uint32_t> sActionWP_ownerId;
 
 extern dk2ml::Field<uint8_t> GameClient_m_server; // GameClient::Server
 extern dk2ml::Field<int> GameClient_Server_clientIndex;
@@ -136,7 +133,6 @@ extern dk2ml::Enum HUMAN_BADGUY;
 extern dk2ml::Enum HUMAN_CMD_SHOTGUN_DOOR;
 extern dk2ml::Enum EV_HUMAN_FIREARM_SHOT;
 extern dk2ml::Enum COL_VISION_BLOCK;
-extern dk2ml::Enum EVENT_CLICK;
 extern dk2ml::Enum EQUIPMENT_FIREARM;
 extern dk2ml::Enum LIGHT_LIMIT_NONE;
 extern dk2ml::Enum LIGHT_LIMIT_SHADOWS;

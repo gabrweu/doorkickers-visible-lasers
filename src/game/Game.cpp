@@ -9,8 +9,10 @@ dk2ml::Fn<void(void*)> Human_Client_Init{"Human_Client::Init"};
 // 1.13 inlined UpdateLaserLight into Human_Client::Update: Lasers_Init hooks whichever exists
 dk2ml::Fn<void(void*)> Human_Client_UpdateLaserLight{"Human_Client::UpdateLaserLight", dk2ml::Optional};
 dk2ml::Fn<void(void*, int)> Human_Client_Update{"?Update@Human_Client@@UEAAXH@Z", dk2ml::Optional};
-dk2ml::Fn<void(void*, const void*, int)> GameGUI_OpenWaypointMenu{"GameGUI::OpenWaypointMenu", dk2ml::Optional};
-dk2ml::Fn<void(void*, const void*)> Human_Client_SetInventory{"Human_Client::SetInventory"};
+// the overload Init calls; some builds add one taking item names that only calls it (Lasers_Init falls back to the
+// plain name where this one is missing)
+dk2ml::Fn<void(void*, const void*)> Human_Client_SetInventory{
+    "?SetInventory@Human_Client@@AEAAXQEAPEBVEquipment_Template@@@Z", dk2ml::Optional};
 dk2ml::Fn<void*(void*, unsigned)> Human_Client_DeletingDestructor{"??_EHuman_Client@@UEAAPEAXI@Z"};
 dk2ml::Fn<void(void*, int, int, unsigned, const void*)> Human_Client_Net_ReceiveEvent{
     "?Net_ReceiveEvent@Human_Client@@UEAAXW4eNetworkMask@@W4eEntityEvent@Entity_Common@@IAEBVBitPacker@@@Z"};
@@ -77,8 +79,6 @@ dk2ml::Field<Vector3> Entity_Common_m_forward{"Entity_Common", "m_forward"};
 dk2ml::Field<float> Entity_Common_m_scale{"Entity_Common", "m_scale"};
 dk2ml::Field<uint32_t> Entity_Common_m_flags{"Entity_Common", "m_flags"};
 dk2ml::Field<uint8_t> GameCommon_m_entityPool{"GameCommon", "m_entityPool"};
-dk2ml::Field<uint8_t> ActionWP_Client_m_action{"ActionWP_Client", "m_action", dk2ml::Optional};
-dk2ml::Field<uint32_t> sActionWP_ownerId{"sActionWP", "ownerId", dk2ml::Optional};
 
 dk2ml::Field<uint8_t> GameClient_m_server{"GameClient", "m_server"};
 dk2ml::Field<int> GameClient_Server_clientIndex{"GameClient::Server", "clientIndex"};
@@ -112,7 +112,6 @@ dk2ml::Enum HUMAN_BADGUY{"eHumanType", "HUMAN_BADGUY"};
 dk2ml::Enum HUMAN_CMD_SHOTGUN_DOOR{"eHumanCommand", "HUMAN_CMD_SHOTGUN_DOOR"};
 dk2ml::Enum EV_HUMAN_FIREARM_SHOT{"Entity_Common::eEntityEvent", "EV_HUMAN_FIREARM_SHOT"};
 dk2ml::Enum COL_VISION_BLOCK{"eCollisionFlags", "COL_VISION_BLOCK"};
-dk2ml::Enum EVENT_CLICK{"GUI::Item::eItemEventType", "EVENT_CLICK", dk2ml::Optional};
 dk2ml::Enum EQUIPMENT_FIREARM{"EquipmentType::eType", "FIREARM"};
 dk2ml::Enum LIGHT_LIMIT_NONE{"eLightLimitType", "LIGHT_LIMIT_NONE"};
 dk2ml::Enum LIGHT_LIMIT_SHADOWS{"eLightLimitType", "LIGHT_LIMIT_SHADOWS"};

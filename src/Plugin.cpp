@@ -606,7 +606,7 @@ DK2ML_EXPORT int DK2ML_PluginInit(const DK2ML_API* api, const DK2ML_PluginInfo*)
         api->Log("per-trooper switches aren't kept in replays; they start from the start settings");
     }
     if (!UnitButton_Init(api)) {
-        api->Log("per-trooper buttons unavailable in this game build; the toggle key still works");
+        api->Log("per-trooper buttons need Modloader plugin API 4 (see above); the toggle key still works");
     }
     if (!dk2ml::On(api, DK2ML_EVENT_FRAME, OnFrame) || !dk2ml::On(api, DK2ML_EVENT_MAP_LOADED, OnMapLoaded)) {
         return 4;

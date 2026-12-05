@@ -512,6 +512,30 @@ class ByteReader {
     size_t left_;
 };
 
+// --- trooper-wheel buttons (API 4) ---
+
+// A button on the trooper wheel (see "trooper-wheel buttons" in dk2ml.h); init only. False (logged) on an API 1-3
+// loader:
+//   static const DK2ML_WheelState kStates[] = {
+//       {"data/textures/hud/my_off_normal.dds", "data/textures/hud/my_off_hover.dds", nullptr, "Off: click for on", 1},
+//       {"data/textures/hud/my_on_normal.dds", "data/textures/hud/my_on_hover.dds", nullptr, "On: click for off", 1}};
+//   DK2ML_WheelButton b = {sizeof(b)};
+//   b.key = "author.mod.toggle";
+//   b.name = "My toggle";
+//   b.states = kStates;
+//   b.stateCount = 2;
+//   b.getState = [](uint32_t trooper, void*) { return trooper ? (IsOn(trooper) ? 1 : 0) : -1; };
+//   b.onClick = [](uint32_t trooper, void*) { Toggle(trooper); };
+//   dk2ml::AddWheelButton(api, b);
+inline bool AddWheelButton(const DK2ML_API* api, const DK2ML_WheelButton& button)
+{
+    if (api->structSize <= offsetof(DK2ML_API, AddWheelButton)) {
+        api->Log("this loader has no trooper-wheel buttons (plugin API %u, they need 4)", api->apiVersion);
+        return false;
+    }
+    return api->AddWheelButton(&button) == DK2ML_OK;
+}
+
 // --- hooks ---
 
 // Creates and enables a safe hook. False if target is null (not logged) or CreateSafeHook/EnableHook fails (logged).
